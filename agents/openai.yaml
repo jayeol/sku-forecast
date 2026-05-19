@@ -1,0 +1,5 @@
+interface:
+  display_name: "SKU Forecast"
+  short_description: "Build deliverable ecommerce SKU sales forecasting workflows."
+  icon: "chart-line"
+  color: "#2F6FED"
