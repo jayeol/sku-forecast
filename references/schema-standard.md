@@ -124,3 +124,49 @@ outputs/audit/data_snapshot_manifest.json
 ```
 
 用于记录文件大小、修改时间、行列数、日期范围、SKU 数、过滤数量、聚合数量、cutoff 和派生输出。
+
+## WB graph-array 月度数据识别
+
+部分 WB/ecommerce 导出不是普通 long table 或日期宽表，而是一行代表一个 SKU 在某个月的多条日序列：
+
+| 原始字段 | 标准含义 | 处理规则 |
+|---|---|---|
+| `id` | `unique_id` 候选 | 默认作为 SKU/商品实体；如存在平台/店铺/仓库维度，应评估是否需要组合键 |
+| `month` | 月度日期锚点 | 解析为该月第一天 |
+| `days_in_month` | 序列期望长度 | 用于校验 graph 数组长度，不作为日期字段 |
+| `sales_graph` | `y` 序列候选 | `y = sales_graph[day_index]` |
+| `stocks_graph` | 动态库存候选 | 只能在确认预测时可用后进入特征；未来真实库存默认高风险 |
+| `price_graph` | 动态价格候选 | 计划价格可用时可进入特征；事后成交价默认高风险 |
+| `queries_graph` | 流量/搜索候选 | 通常是未来观测值，默认不能用于 D+1 预测特征 |
+| `revenue_graph` | 销售额/GMV 候选 | 不作为默认销量目标；通常也不作为安全特征 |
+
+转换规则默认是：
+
+```text
+unique_id = str(id)
+ds = first_day(month) + zero_based_day_index
+y = sales_graph[zero_based_day_index]
+```
+
+审计时必须记录：
+
+- graph 字段的序列长度、中位长度、长度一致率、非空率、负值率、零值率。
+- `sales_graph` 是否存在全空、短序列、长度与 `days_in_month` 不一致。
+- `month` 是否可解析，是否跨多个月。
+- 单个 `unique_id + ds` 是否重复。
+- 缺失 `y` 的处理策略：保留缺失、训练前过滤，或按业务规则补零。不得静默处理。
+- 动态 graph 字段是否为预测日前已知。默认把 `stocks_graph`、`price_graph`、`queries_graph`、`revenue_graph` 标为需要确认或高风险，不能直接当作未来可用特征。
+
+推荐派生输出：
+
+```bash
+python scripts/build_daily_panel_from_graph.py <data_path> \
+  --id-col id \
+  --month-col month \
+  --target-graph-col sales_graph \
+  --graph-feature-cols stocks_graph price_graph queries_graph \
+  --out data/processed/daily_panel.parquet \
+  --manifest outputs/audit/data_snapshot_manifest.json
+```
+
+该脚本只生成派生文件，不修改原始文件。

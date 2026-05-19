@@ -1,5 +1,5 @@
 interface:
-  display_name: "SKU Forecast"
-  short_description: "Build deliverable ecommerce SKU sales forecasting workflows."
+  display_name: "SKU Forecast Governance"
+  short_description: "Audit SKU sales data and write Codex-ready forecasting goals."
   icon: "chart-line"
   color: "#2F6FED"

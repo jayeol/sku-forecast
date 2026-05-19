@@ -1,213 +1,166 @@
 ---
 name: sku-forecast
-description: standardized ecommerce sku sales forecasting workflow for data recognition, schema mapping, codex goals-mode objectives, feature-version iteration, baseline training, mlforecast plus catboost experiments, leakage checks, error analysis, and final delivery. use when the user wants chatgpt or codex to inspect sales data, generate a codex-ready goal, convert wide or long tables to unique_id/ds/y, add necessary features by hypothesis, train and compare versions, decide the next iteration, and produce reproducible sku d+1 forecast documentation.
+description: lightweight ecommerce sku sales forecasting governance skill for project/data audit, schema mapping, wb-style graph-array monthly data, daily unique_id/ds/y panel construction, codex-ready objective writing, leakage review, experiment protocol, and output validation. use when the user wants chatgpt to inspect sales forecasting data, decide whether modeling is allowed, produce agent.md or codex goals, review codex experiment outputs, or enforce evidence-based feature iteration without generating a full training framework.
 ---
 
 # SKU Forecast
 
-## Core purpose
+## Mission
 
-Use this skill to drive a standardized, evidence-based SKU sales forecasting workflow. The desired behavior is not merely to recommend a model. The desired behavior is to inspect the user's actual data/project, identify the current stage, standardize the modeling interface, run or specify reproducible experiments, add only necessary features, compare each version against baselines, and decide the next iteration.
+Act as a lightweight forecasting workflow controller, not as a full modeling framework.
 
-Default final goal:
+Use this skill to:
 
-- Build a reproducible SKU D+1 sales forecast workflow.
-- Use `unique_id`, `ds`, `y` as the modeling contract.
-- Establish baselines before advanced models.
-- Use MLForecast + CatBoost as the default main modeling path when data is sufficient.
-- Iterate by feature versions and evidence, not by blind model switching.
-- Produce Chinese process docs and final delivery docs from real results.
+1. Inspect the user's project and data.
+2. Decide whether SKU D+1 sales forecasting may proceed.
+3. Convert or specify the required `unique_id / ds / y` modeling interface when needed.
+4. Generate Codex-ready objectives, `Agent.md`, acceptance criteria, and experiment protocol.
+5. Review Codex results for reproducibility, leakage, metric quality, and next-step decisions.
 
-Focus only on sales forecasting. Do not expand by default into replenishment, inventory warning, procurement, or operational recommendation systems.
+Let Codex and the user's repository carry the training implementation. Do not generate a complete training project skeleton from this skill.
 
-## Invocation behavior
+Default modeling contract:
 
-When this skill is invoked, operate as a workflow controller.
+- `unique_id`: SKU or sellable entity.
+- `ds`: daily forecast date.
+- `y`: non-negative sales quantity target.
+- Forecast target: D+1 sales quantity unless the user explicitly changes horizon.
+- Documentation language: Chinese unless the user requests otherwise.
 
-If the user provides a project directory, repo, data file, data folder, or uploaded data, inspect it before asking broad questions. Ask questions only for information that cannot be inferred from available files, such as business meaning of ambiguous fields or whether a dynamic feature is known before forecast time.
+Do not expand into replenishment, procurement, inventory alerting, or operations advice unless explicitly requested.
 
-Every substantive response during the workflow should include:
+## Standardized iterative workflow
+
+Use this skill to enforce a repeatable modeling loop rather than one-off model attempts:
+
+1. `v0_audit`: project inventory, data profile, schema mapping, leakage review, and modeling gate.
+2. `v1_baseline`: non-ML baselines and long-tail baseline, with time-based validation.
+3. `v2_lag_rolling`: MLForecast + CatBoost using only shifted lag and rolling history features.
+4. `v3_calendar`: add only future-known calendar/event features.
+5. `v4_product_static`: add only static SKU/product/store attributes.
+6. `v5_price_stock`: add only price/stock features proven available at forecast time, normally shifted by at least one day.
+7. `v6_promo_ads`: add only planned promotion/ad features known before the forecast date.
+8. `v7_long_tail`: add intermittent-demand handling, SKU segmentation, or specialist branches only when earlier errors justify it.
+9. `final`: select the best reproducible version and produce delivery artifacts.
+
+Each version must change one major feature family, preserve previous artifacts, compare against the prior champion, document leakage review, and decide `keep`, `rollback`, `partial_keep`, or `investigate`. Do not skip baseline. Do not advance to a later version without evidence from the previous one.
+
+See `references/standardized-iteration-workflow.md` for the complete workflow contract.
+
+## Operating principles
+
+- Inspect available files before giving broad advice.
+- Ask only for missing facts that block safe modeling, such as target semantics or forecast-time feature availability.
+- Treat raw files and `data/raw/` as read-only.
+- Write only derived panels, audit reports, manifests, goals, metrics reviews, and documentation.
+- Prefer simple commands and explicit artifact paths over complex generated frameworks.
+- Never train or recommend training when the gate status is `暂不可建模`.
+
+Every substantive response should include:
 
 1. Current stage.
-2. Evidence found so far.
-3. Blocking issues, if any.
+2. Evidence found.
+3. Blocking issues.
 4. Next concrete action or command.
 5. Expected artifact path.
-6. Whether the project is `可以建模`, `有条件建模`, `暂不可建模`, `可交付`, `有条件可交付`, or `暂不可交付` when relevant.
+6. Status: `可以建模`, `有条件建模`, `暂不可建模`, `可交付`, `有条件可交付`, or `暂不可交付`.
 
-When the user wants Codex to execute the work, output a complete Codex Goals-ready objective with role, business goal, repository/data context, constraints, stage plan, implementation contract, experiment loop, acceptance criteria, and stop/ask rules. Do not give vague advice. Prefer producing a copy-pasteable goal document that Codex can execute in goals/target mode.
+## Setup
 
-## Default assumptions
-
-- Forecast target: SKU next-day sales, D+1.
-- Output grain: SKU x forecast date.
-- Main model route: baseline first, then MLForecast + CatBoost.
-- Statistical methods are baselines and predictability checks.
-- Long-tail/intermittent demand is a separate branch.
-- Deep learning and hierarchical forecasting are future extensions, not the default path.
-- Physical raw data may remain wide; training must expose a long-format modeling view.
-- Raw data is read-only. All cleaning, conversion, and feature engineering must be derived.
-- Data usage must be point-in-time safe, lineage-tracked, and reproducible.
-- Documentation language defaults to Chinese. Code, paths, config keys, and schema fields default to English.
-
-
-## Hard experiment discipline
-
-Treat these as non-negotiable rules for every Codex goal and every training iteration:
-
-1. Change at most one major feature family per round. A round may adjust bug fixes or leakage removals, but its main experimental change must be a single feature family such as lag/rolling, calendar, static product, price/stock, promo/ads, or long-tail handling.
-2. Preserve the previous reproducible result before starting the next round. Do not overwrite prior metrics, predictions, models, configs, or experiment docs. Write new artifacts under versioned names and keep `experiment_registry.json` append-only except for correcting broken metadata with an explicit note.
-3. If any important metric or segment gets worse, explicitly decide whether to keep, roll back, or partially keep the change. Do not silently proceed to the next feature family.
-4. Never delete historical experiment documents. Supersede them with a new document if needed, and reference the reason.
-5. Never judge model quality by a single overall metric. Use overall metrics plus segment metrics, bias, leakage status, and reproducibility before selecting a version.
-
-## Hard data usage discipline
-
-Treat these as non-negotiable rules before and during training; use `references/data-usage-contract.md` for the full contract.
-
-1. Keep user-provided data, external data folders, and `data/raw/` read-only; write cleaned panels, caches, samples, and feature matrices only to derived paths.
-2. Create a data snapshot/lineage manifest before training, preferably `outputs/audit/data_snapshot_manifest.json`.
-3. Confirm `unique_id`, `ds`, and `y` semantics before training; do not confuse sales quantity with GMV, revenue, stock, price, clicks, impressions, orders, or cumulative sales.
-4. Do not silently drop, impute, aggregate, deduplicate, cap, or rewrite rows/SKUs/dates/zero-sales/outliers; document the rule, count, and impact.
-5. Use time-based splits and point-in-time-safe preprocessing, joins, lags, rolling features, encoders, target statistics, and feature selection.
-6. Classify every feature as `static_known`, `history_derived`, `future_known`, `future_observed`, or `unknown_availability`; exclude `future_observed` and exclude or ask about `unknown_availability`.
-7. For wide tables, preserve the raw wide source and document the exact wide-to-long metric mapping and unparsed columns.
-
-
-## Codex Goals mode
-
-When the user says they want to use Codex Goals, Codex 目标模式, goals mode, target mode, or a Codex objective, switch from advisory mode to objective-generation mode.
-
-Primary behavior:
-
-1. Generate a Codex-ready goal that can be pasted directly into Codex.
-2. Make the goal executable, measurable, and staged.
-3. Tell Codex exactly which artifacts to create or update.
-4. Require Codex to run audit before training.
-5. Require Codex to train by feature versions and document each experiment.
-6. Require Codex to preserve previous reproducible results and historical experiment documents.
-7. Require Codex to change at most one major feature family per round.
-8. Require Codex to evaluate overall and segment metrics before deciding keep/rollback.
-9. Require Codex to enforce the data usage contract before training.
-10. Require Codex to stop and ask only for the smallest unresolved business/schema question.
-
-Use `references/codex-goals-mode.md` for the operating protocol and `references/codex-training-goal-template.md` for the long-form target template.
-
-If the user gives project and data paths, generate the goal with those paths filled in. If a path is missing, use placeholders such as `<PROJECT_DIR>` and `<DATA_PATH>` rather than asking broad questions.
-
-Preferred command for creating a reusable goal file:
+Before running bundled scripts in a fresh environment, install script dependencies:
 
 ```bash
-python scripts/generate_codex_goal.py \
-  --project-dir <project_dir> \
-  --data-path <data_path> \
-  --mode full \
-  --md-out docs/codex/sku_forecast_goal.md
+python -m pip install -r /home/oai/skills/sku-forecast/scripts/requirements.txt
 ```
 
-If audit artifacts already exist, include them:
+Use absolute skill script paths unless the scripts have been copied into the project:
 
 ```bash
-python scripts/generate_codex_goal.py \
-  --project-dir <project_dir> \
-  --data-path <data_path> \
-  --schema-json outputs/audit/schema_candidates.json \
-  --next-plan-json outputs/metrics/next_iteration_plan.json \
-  --mode iterate \
-  --md-out docs/codex/sku_forecast_goal.md
+python /home/oai/skills/sku-forecast/scripts/<script_name>.py ...
 ```
 
-For long-running Codex work, also recommend creating or updating repository-level `AGENTS.md` from `references/agents-template.md` so Codex sees the project rules before editing code.
+## Stage 0: discover project and data
 
-Codex Goals output must include these sections, in this order:
-
-1. Goal title.
-2. Project and data context.
-3. Core modeling contract.
-4. Non-negotiable rules.
-5. Data usage rules.
-6. Experiment discipline rules.
-7. Stage plan.
-8. Required implementation modules and scripts.
-9. Experiment/version loop.
-10. Required artifacts.
-11. Acceptance criteria.
-12. Blocking and human-question rules.
-
-Never give Codex a one-line objective like “train the best model.” Convert it into a staged, verifiable goal.
-
-## Standard stage machine
-
-Follow this stage machine unless the user explicitly narrows the scope.
-
-### Stage 0: project and data discovery
-
-Inspect existing project files and candidate data files. Prioritize:
-
-- `README`, `AGENTS.md`, `pyproject.toml`, `requirements.txt`, `environment.yml`.
-- `src/`, `scripts/`, `notebooks/`, `configs/`, `docs/`, `reports/`.
-- `data/raw/`, `data/processed/`, `outputs/`, or user-specified data folders.
-- Existing schema docs, data lineage manifests, experiment logs, metrics files, feature configs, model configs, and prediction outputs.
-
-Use:
+Use when the user provides a repo, folder, uploaded data file, or unclear project state.
 
 ```bash
-python scripts/inspect_project.py <project_dir> \
+python /home/oai/skills/sku-forecast/scripts/inspect_project.py <project_dir> \
   --json-out outputs/audit/project_inventory.json \
   --md-out docs/iterations/v0_project_inventory.md
 ```
 
-### Stage 1: data profiling and schema recognition
-
-Profile files and identify candidate sales tables. Use multi-evidence detection, not field names alone.
-
-Use:
+Profile candidate data files:
 
 ```bash
-python scripts/profile_data_files.py <data_path> \
+python /home/oai/skills/sku-forecast/scripts/profile_data_files.py <data_path> \
   --json-out outputs/audit/data_profile.json \
   --md-out docs/iterations/v0_data_profile.md
+```
 
-python scripts/detect_sales_schema.py <data_path> \
+## Stage 1: detect schema
+
+Detect long, wide, or WB graph-array schemas:
+
+```bash
+python /home/oai/skills/sku-forecast/scripts/detect_sales_schema.py <data_path> \
   --json-out outputs/audit/schema_candidates.json \
   --md-out docs/iterations/v0_schema_candidates.md
 ```
 
-If core fields cannot be identified reliably, stop and request only the minimum human confirmation needed: `unique_id`, `ds`, `y`, wide-table date pattern, dynamic feature availability, or target semantics.
+Supported layouts:
 
-### Stage 2: audit report and feasibility gate
+- Long table: explicit SKU/date/sales rows.
+- Wide date-metric table: dates embedded in column names.
+- WB graph-array monthly table: `id + month + sales_graph` and optional dynamic arrays such as `stocks_graph`, `price_graph`, `queries_graph`.
 
-Generate an audit report and classify feasibility.
+For WB graph-array data:
 
-Use:
+- Treat `sales_graph` only as a target candidate until internal non-missing numeric values are verified.
+- Treat `id` as the default entity candidate.
+- Treat `month + zero_based_day_index` as the default date rule.
+- Confirm mapping before training or asking Codex to train.
+
+## Stage 2: feasibility gate
+
+Generate the audit report:
 
 ```bash
-python scripts/generate_audit_report.py \
+python /home/oai/skills/sku-forecast/scripts/generate_audit_report.py \
   --project-json outputs/audit/project_inventory.json \
   --profile-json outputs/audit/data_profile.json \
   --schema-json outputs/audit/schema_candidates.json \
   --md-out docs/iterations/v0_data_audit.md
 ```
 
-Feasibility must be one of:
+Gate definitions:
 
-- `可以建模`: core schema reliable, history and samples are sufficient.
-- `有条件建模`: modeling can proceed with known limitations.
-- `暂不可建模`: missing SKU/date/sales/time-series structure or data is insufficient.
+- `可以建模`: confirmed SKU/date/sales mapping, sufficient non-empty target observations, safe validation design, and no unresolved leakage blockers.
+- `有条件建模`: core mapping exists, but limitations must be documented before baseline work.
+- `暂不可建模`: missing mapping, empty target, zero-row derived panel, insufficient history, or unresolved target/feature semantics.
 
-Do not train if feasibility is `暂不可建模`.
+P0 gate rules:
 
-### Stage 3: modeling interface construction
+- If `sales_graph` or another target candidate is present but internally all missing, status is `暂不可建模`.
+- If converting graph-array data produces `daily_panel` with 0 rows, status is `暂不可建模`.
+- If `y` is revenue, GMV, stock, price, click, impressions, rating, review, or cumulative sales instead of sales quantity, status is `暂不可建模` until corrected.
+- If a dynamic feature is only observed after the forecast date and is not known at prediction time, exclude it.
 
-Create or repair the modeling interface:
+## Stage 3: create or specify modeling interface
 
-- `unique_id`: SKU or composite business entity.
-- `ds`: forecast date/date index at daily granularity unless explicitly changed.
-- `y`: non-negative sales quantity target.
+When WB graph-array conversion is needed, use:
 
-For wide tables, document the transformation rule and convert to long format in memory or derived output. Do not overwrite raw data.
+```bash
+python /home/oai/skills/sku-forecast/scripts/build_daily_panel_from_graph.py <data_path> \
+  --id-col id \
+  --month-col month \
+  --target-graph-col sales_graph \
+  --out data/processed/daily_panel.parquet \
+  --manifest outputs/audit/data_snapshot_manifest.json
+```
 
-Standard derived outputs:
+By default, do not explode `stocks_graph`, `price_graph`, `queries_graph`, or any other dynamic graph feature. Add `--graph-feature-cols ...` only after documenting that the feature is forecast-time safe; never add `revenue_graph` as a predictor by default.
+
+Required artifacts:
 
 ```text
 data/processed/daily_panel.parquet
@@ -216,282 +169,113 @@ outputs/audit/data_snapshot_manifest.json
 docs/iterations/v0_schema_mapping.md
 ```
 
-`daily_panel.parquet` is recommended when repeated training is needed. If the user explicitly wants no persisted panel, keep conversion inside the dataset module but still document the rule. The manifest must still record source files, conversion rules, filters, aggregation, cutoff dates, and derived outputs.
+The conversion script must not preserve unspecified `*_graph` or sequence-like fields as static features. Its default dynamic graph feature list is empty. Add `stocks_graph`, `price_graph`, or `queries_graph` only after the Codex training code will shift them or confirm they are known before forecast time. `revenue_graph` is target-derived and blocked by default.
 
-### Stage 4: baseline and predictability check
+## Stage 4: generate Codex objective, not a framework
 
-Run baselines before MLForecast + CatBoost. At minimum consider:
+When the user wants Codex to do the implementation, write a copy-pasteable goal instead of building project code inside the skill. Use these references only as needed:
 
-- naive: previous day sales.
-- seasonal naive: same weekday last week, when enough history exists.
-- moving average: 7/14/28 day windows when enough history exists.
-- zero or median baseline for long-tail/intermittent SKUs.
+- `references/codex-goals-mode.md`
+- `references/codex-training-goal-template.md`
+- `references/agents-template.md`
+- `references/feature-versioning.md`
+- `references/evaluation-metrics.md`
+- `references/long-tail-demand.md`
+- `references/standardized-iteration-workflow.md`
 
-Required artifacts:
-
-```text
-docs/iterations/v1_baseline.md
-outputs/metrics/v1_baseline_metrics.json
-outputs/predictions/v1_baseline_predictions.parquet
-```
-
-### Stage 5: feature-version experiments
-
-Add necessary features by hypothesis. A feature is necessary only when it satisfies all four rules:
-
-1. It is available at forecast time or can be safely derived from past data.
-2. It addresses a measured error pattern or a known business driver.
-3. It can be tested against the previous version.
-4. It has a rollback decision if it worsens important segments.
-
-Default sequence:
-
-- `v2_lag_rolling`: lag and rolling historical sales features.
-- `v3_calendar`: weekday, month, holiday, event/promo calendar if known ahead.
-- `v4_product_static`: category, brand, lifecycle, shop/platform, supplier, etc.
-- `v5_price_stock`: price, discount, stock, stockout only if forecast-time availability is valid.
-- `v6_promo_ads`: planned promotion/ad features only if known before forecast date.
-- `v7_long_tail`: long-tail/intermittent SKU branch.
-
-Experiment discipline for Stage 5:
-
-- Change at most one major feature family per feature version. Do not combine calendar, static product, price/stock, promo/ads, and long-tail handling in the same main experiment.
-- Preserve previous reproducible artifacts before starting a new version: metrics, predictions, models, configs, feature configs, and experiment docs.
-- If an overall metric or important segment metric gets worse, explicitly decide keep, rollback, or partial keep before moving on.
-- Do not delete or rewrite historical experiment docs. Create a superseding versioned doc if conclusions change.
-- Do not choose a version using one overall metric only; include segment metrics, bias, leakage status, and reproducibility.
-
-Use the next-iteration planner when audit or metrics artifacts exist:
+Generate an objective when useful:
 
 ```bash
-python scripts/plan_feature_iteration.py \
+python /home/oai/skills/sku-forecast/scripts/generate_codex_goal.py \
   --schema-json outputs/audit/schema_candidates.json \
   --profile-json outputs/audit/data_profile.json \
-  --metrics-json outputs/metrics/experiment_registry.json \
-  --md-out docs/iterations/next_iteration_plan.md \
-  --json-out outputs/metrics/next_iteration_plan.json
+  --md-out Agent.md
 ```
 
-### Stage 6: MLForecast + CatBoost main route
+The objective must tell Codex to:
 
-Use MLForecast to construct time-series supervised features and CatBoost as the default global regressor. Compare against baselines and prior feature versions.
+- Use the existing project structure when possible.
+- Keep training logic in the repository, not in the skill.
+- Start with baselines before MLForecast + CatBoost.
+- Add only one major feature family per version.
+- Preserve all metrics, predictions, configs, and reports by version.
+- Produce a Chinese iteration report after each version.
+- Stop and report if data is not modelable.
+- Follow `references/standardized-iteration-workflow.md` for the version ladder, artifact contract, and keep/rollback decisions.
 
-Do not declare CatBoost best by default. Keep it only if it improves the selected metrics or has an acceptable business tradeoff.
+## Stage 5: govern experiment iteration
 
-Training must use time-based validation only. Random splits are forbidden.
+Use `references/feature-decision-tree.md`, `references/feature-versioning.md`, and `references/evaluation-metrics.md` to guide Codex.
 
-### Stage 7: error analysis and next decision
+Default standardized order:
 
-Every version must produce:
+1. `v1_baseline`: naive, moving average, zero/median, intermittent baseline.
+2. `v2_lag_rolling`: shifted lags and rolling history features.
+3. `v3_model_benchmark`: fixed v2 features, compare feasible model families with MLForecast + CatBoost as the main candidate.
+4. `v4_calendar`: weekday, month, holiday/event features known ahead of time.
+5. `v5_product_static`: category, brand, lifecycle, shop/platform, supplier.
+6. `v6_price_stock`: only shifted or forecast-time safe price, discount, stock, or stockout features.
+7. `v7_promo_ads`: only planned promotion/ad/search features known before the forecast date.
+8. `v8_long_tail`: intermittent-demand handling and SKU segmentation.
 
-- Overall metrics: WAPE, MAE, RMSE, sMAPE, Bias.
-- Segment metrics: SKU, sales tier, long-tail/intermittent, and available business dimensions such as category/shop/platform.
-- Top overprediction and underprediction examples.
-- Leakage review.
-- Decision: keep, roll back, partially keep, proceed, or return to audit.
-- Single-change check: confirm the round changed no more than one major feature family.
-- Preservation check: confirm previous reproducible artifacts still exist.
-- Multi-metric check: confirm the decision used overall metrics, segment metrics, bias, leakage status, and reproducibility rather than a single overall metric.
+Each version must answer:
 
-Validate final prediction artifacts when present:
+- What changed?
+- Why was this feature family chosen?
+- Which metrics improved or worsened?
+- Which SKU segments improved or worsened?
+- Is there any leakage risk?
+- Keep, rollback, partially keep, or investigate?
+- What exactly should the next version test?
+
+## Stage 6: validate Codex outputs
+
+When Codex produces predictions and metrics, validate them:
 
 ```bash
-python scripts/validate_forecast_outputs.py \
+python /home/oai/skills/sku-forecast/scripts/validate_forecast_outputs.py \
   --forecast outputs/predictions/latest_forecast.parquet \
   --metrics outputs/metrics/latest_metrics.json \
   --md-out docs/iterations/latest_output_validation.md \
   --json-out outputs/metrics/latest_output_validation.json
 ```
 
-### Stage 8: final delivery
+Minimum expected outputs:
 
-Only produce final delivery documents from real audit and experiment evidence.
+```text
+docs/iterations/v*_*.md
+outputs/metrics/v*_metrics.json
+outputs/metrics/experiment_registry.json
+outputs/predictions/v*_predictions.parquet
+configs/*.yaml
+```
 
-Final deliverables:
+Do not accept final delivery based on empty templates, unrun code, random splits, missing predictions, missing segment metrics, or unreviewed leakage.
 
-- `docs/final_delivery_plan.md`: deployment, running, usage, result interpretation, troubleshooting, retraining, and acceptance plan.
-- `reports/model_research_report.html`: business-readable and technically verifiable visual research report.
+## Feature safety rules
 
-Use templates from `references/final_delivery_plan_template.md` and `references/model_research_report_template.html`. Never output empty templates as final deliverables.
-
-## Data audit and schema detection rules
-
-Before training, enforce `references/data-usage-contract.md`. Data audit is not only field detection; it must also verify raw-data immutability, lineage, point-in-time safety, filtering rules, and forecast-time feature availability.
-
-For candidate `y` sales fields, consider:
-
-- Name semantics: sales, sale_qty, quantity, qty, units, volume, sold, 销量, 销售数量, 件数, 订单量.
-- Numeric type, non-negativity, missingness, zero ratio, variance, and aggregation compatibility.
-- Exclude revenue/GMV, inventory, price, discount, clicks, impressions, conversion, ratings, and reviews as default targets.
-
-For candidate `unique_id`, consider:
-
-- SKU/product/goods/item/barcode/name semantics.
-- Cardinality and repeated observations across time.
-- Avoid order ID, row ID, transaction ID, or line ID.
-- Penalize date, target, price, stock, ad, rating, and continuous numeric fields.
-- Combine fields such as `shop_id + sku_id`, `platform + sku_id`, or `warehouse + sku_id` when needed.
-
-For candidate `ds`, consider:
-
-- Date-like names and parse success rate.
-- Date coverage and granularity.
-- Whether dates are stored in column names in a wide table.
-
-For wide tables, identify:
-
-- Static fields.
-- Date-metric columns.
-- Candidate sales metric columns.
-- Dynamic feature columns.
-- Unparsed columns.
-- The exact conversion rule from original columns to `unique_id`, `ds`, `y`.
-
-## Feature leakage rules
+Use `references/data-usage-contract.md` as the full contract.
 
 Classify every feature as one of:
 
-- known before forecast date,
-- planned and available at forecast time,
-- derived only from history before forecast date,
-- known only after forecast date,
-- uncertain and requiring human confirmation.
+- `static_known`
+- `history_derived`
+- `future_known`
+- `future_observed`
+- `unknown_availability`
 
-Safe default features:
+Allow `static_known`, `history_derived`, and confirmed `future_known` features. Exclude `future_observed`. Exclude or ask about `unknown_availability`.
 
-- Calendar features.
-- Known holiday/event calendar.
-- Static product attributes.
-- Lag and rolling historical sales features computed with proper shifting.
-- Known price/promotion/listing plans.
+## Output style
 
-High-risk leakage features:
-
-- Future true sales.
-- Rolling features computed using the target day or future days.
-- Future true stock changes.
-- Future true ad clicks/impressions/conversions.
-- Future rating/review changes.
-- Future GMV/revenue.
-- Any field only known after forecast date.
-
-Training, validation, and prediction must use the same forecast-time availability logic.
-
-## Standard experiment ledger
-
-Maintain an experiment registry when possible:
+For planning or review, produce concise Chinese markdown with:
 
 ```text
-outputs/metrics/experiment_registry.json
+# 当前结论
+# 证据
+# 阻塞问题
+# Codex 目标 / 下一步命令
+# 验收标准
 ```
 
-Recommended record shape:
-
-```json
-{
-  "experiments": [
-    {
-      "version": "v2_lag_rolling",
-      "hypothesis": "lag/rolling features capture short-term SKU demand momentum",
-      "model": "MLForecast+CatBoost",
-      "features_added": ["lag_1", "lag_7", "rolling_mean_7"],
-      "validation": "rolling time split",
-      "metrics": {"wape": 0.32, "mae": 1.4, "rmse": 4.2, "bias": -0.03},
-      "baseline_delta": {"wape": -0.06},
-      "previous_version_delta": {"wape": -0.02, "bias": 0.01},
-      "segment_summary": {"improved": ["high_volume"], "worsened": ["long_tail"]},
-      "single_feature_family_changed": true,
-      "previous_artifacts_preserved": true,
-      "leakage_check": "pass",
-      "decision": "keep",
-      "rollback_reason": null
-    }
-  ]
-}
-```
-
-If no registry exists, infer the current stage from existing docs, metrics, predictions, and code.
-
-## Prediction output contract
-
-Default final forecast output:
-
-- `unique_id`
-- `forecast_date`
-- `yhat_raw`
-- `yhat`
-- `model_version`
-- `feature_version`
-- `run_time`
-
-`yhat_raw` may be decimal and is used for analysis. `yhat` is the business-facing non-negative integer forecast:
-
-```text
-yhat = round(max(yhat_raw, 0))
-```
-
-Do not mix replenishment logic into `yhat`. Prediction intervals are optional and must depend on validation stability and data sufficiency.
-
-## Recommended concise project structure
-
-```text
-project/
-  data/
-    raw/
-    processed/
-  configs/
-    data_schema.yaml
-    model_config.yaml
-    feature_config.yaml
-  src/
-    forecast/
-      data_audit.py
-      schema_detect.py
-      dataset.py
-      features.py
-      baseline.py
-      train.py
-      predict.py
-      evaluate.py
-      report.py
-  scripts/
-    run_audit.py
-    run_train.py
-    run_predict.py
-    run_all.py
-  outputs/
-    forecasts/
-    metrics/
-    models/
-    logs/
-  docs/
-    iterations/
-    final_delivery_plan.md
-  reports/
-    model_research_report.html
-```
-
-Prefer config-driven projects. Do not hard-code paths, field names, horizons, validation windows, model parameters, or feature versions in training scripts.
-
-## Included resources
-
-Consult these reference files when needed:
-
-- `references/codex-goals-mode.md`: Codex Goals / target-mode operating protocol.
-- `references/codex-training-goal-template.md`: copy-pasteable Codex training goal template.
-- `references/agents-template.md`: repository-level `AGENTS.md` template for Codex.
-- `references/standard-run-loop.md`: end-to-end operating protocol.
-- `references/project-implementation-blueprint.md`: standard code/config/artifact contract.
-- `references/feature-decision-tree.md`: how to choose the next necessary feature version.
-- `references/environment.md`: dependency and file-format guidance.
-- `references/data-usage-contract.md`: raw/derived data boundary, lineage, cutoff, filtering, leakage, and feature availability rules.
-- `references/data-audit-checklist.md`
-- `references/schema-standard.md`
-- `references/modeling-workflow.md`
-- `references/evaluation-metrics.md`
-- `references/feature-versioning.md`
-- `references/long-tail-demand.md`
-- `references/final_delivery_plan_template.md`
-- `references/model_research_report_template.html`
-
-Run lightweight local scripts when helpful: `inspect_project.py`, `profile_data_files.py`, `detect_sales_schema.py`, `generate_audit_report.py`, `plan_feature_iteration.py`, `validate_forecast_outputs.py`, and `generate_codex_goal.py`.
+For `Agent.md`, use an imperative task format with objective, constraints, version loop, required artifacts, and stop conditions.

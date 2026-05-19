@@ -124,3 +124,9 @@ outputs/audit/data_snapshot_manifest.json
 - 过滤、聚合、缺失处理和异常处理可追溯。
 
 不满足时，只能输出 `有条件建模` 或 `暂不可建模`，不能直接宣称模型可交付。
+
+## Graph-array 原始数据契约
+
+对 `sales_graph`、`stocks_graph`、`price_graph`、`queries_graph` 这类数组字段，原始 Parquet/CSV 仍然视为只读数据。允许生成派生 long-format 面板，但必须在 manifest 中记录数组字段、数组下标到日期的转换规则、过滤缺失 `y` 的数量、长度不匹配数量、输出行数、SKU 数和日期范围。
+
+不要把 graph 数组整体直接传入模型。训练接口必须暴露 `unique_id`, `ds`, `y`，其余字段必须先被标记为静态、历史派生、未来已知、未来观测或未知可用性。

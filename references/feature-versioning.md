@@ -86,7 +86,7 @@
 4. 与上一版本和 baseline 比较。
 5. 输出下一轮计划或最终交付结论。
 
-可使用 `scripts/plan_feature_iteration.py` 根据已有审计、profile、schema 和 metrics 生成下一轮计划。
+下一轮计划应由 Codex 基于已有审计、profile、schema、metrics 和误差分析在项目文档中直接写出；Skill 只负责检查计划是否遵守单一特征族、可回滚、无泄漏。
 
 ## Hard experiment discipline addendum
 
